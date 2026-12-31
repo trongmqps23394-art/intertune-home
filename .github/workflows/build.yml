@@ -1,0 +1,29 @@
+name: Build APK
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: me
+      - uses: actions/checkout@v4
+        with:
+          repository: ItzSkyeYT/InterTune
+          ref: 8ec45448ab1208cba3a47ee30c2d1b9f39cae178
+          path: src
+          fetch-depth: 0
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Apply home screen changes
+        run: cd src && git apply ../me/home.patch
+      - name: Build
+        run: cd src && yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null; ./gradlew assembleCoreDebug --stacktrace -DskipFormatKtlint
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: src/app/build/outputs/apk/core/debug/*.apk
+          
