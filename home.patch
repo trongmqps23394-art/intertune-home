@@ -1,5 +1,60 @@
+diff --git a/app/src/main/java/com/dd3boh/outertune/MainActivity.kt b/app/src/main/java/com/dd3boh/outertune/MainActivity.kt
+index 138ba79..24d1b24 100644
+--- a/app/src/main/java/com/dd3boh/outertune/MainActivity.kt
++++ b/app/src/main/java/com/dd3boh/outertune/MainActivity.kt
+@@ -934,9 +934,9 @@ class MainActivity : ComponentActivity() {
+             val snackbarHostState = remember { SnackbarHostState() }
+ 
+             val enableDynamicTheme by rememberPreference(DynamicThemeKey, defaultValue = true)
+-            val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
++            val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.ON)
+             val highContrastCompat by rememberPreference(HighContrastKey, defaultValue = false)
+-            val chosenPureBlack by rememberPreference(PureBlackKey, defaultValue = false)
++            val chosenPureBlack by rememberPreference(PureBlackKey, defaultValue = true)
+             val isSystemInDarkTheme = isSystemInDarkTheme()
+             // Battery use in force, read here once for the whole app (LocalBatteryMode): the mode
+             // picked, and Saver while the phone's battery saver is on and the switch under it lets
+diff --git a/app/src/main/java/com/dd3boh/outertune/constants/Settings.kt b/app/src/main/java/com/dd3boh/outertune/constants/Settings.kt
+index 15d9b70..cf04782 100644
+--- a/app/src/main/java/com/dd3boh/outertune/constants/Settings.kt
++++ b/app/src/main/java/com/dd3boh/outertune/constants/Settings.kt
+@@ -294,7 +294,7 @@ enum class LyricsPosition {
+     LEFT, CENTER, RIGHT
+ }
+ 
+-const val DEFAULT_ENABLED_TABS = "HSFM"
++const val DEFAULT_ENABLED_TABS = "HM"
+ /** The Library's chips before anyone arranges them: Albums, Artists, Playlists and Offline (the songs the cache keeps), on by default since 9 Dec 2026, being a simple chip. */
+ const val DEFAULT_ENABLED_FILTERS = "ARPC"
+ 
+diff --git a/app/src/main/java/com/dd3boh/outertune/ui/player/Player.kt b/app/src/main/java/com/dd3boh/outertune/ui/player/Player.kt
+index 508e7e2..5f78159 100644
+--- a/app/src/main/java/com/dd3boh/outertune/ui/player/Player.kt
++++ b/app/src/main/java/com/dd3boh/outertune/ui/player/Player.kt
+@@ -437,7 +437,7 @@ fun BottomSheetPlayer(
+         defaultValue = SeekIncrement.OFF
+     )
+ 
+-    val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
++    val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.ON)
+     val isSystemInDarkTheme = isSystemInDarkTheme()
+     // As the app's theme is: dark on Battery use's Saver whatever was picked (BatteryUse.darkTheme).
+     val batteryMode = LocalBatteryMode.current
+diff --git a/app/src/main/java/com/dd3boh/outertune/ui/player/ThumbnailPlaybackError.kt b/app/src/main/java/com/dd3boh/outertune/ui/player/ThumbnailPlaybackError.kt
+index c42dd17..e01f5d0 100644
+--- a/app/src/main/java/com/dd3boh/outertune/ui/player/ThumbnailPlaybackError.kt
++++ b/app/src/main/java/com/dd3boh/outertune/ui/player/ThumbnailPlaybackError.kt
+@@ -107,7 +107,7 @@ fun ThumbnailPlaybackError(
+         key = PlayerBackgroundStyleKey,
+         defaultValue = DEFAULT_PLAYER_BACKGROUND
+     )
+-    val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
++    val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.ON)
+     val isSystemInDarkTheme = isSystemInDarkTheme()
+     // As the app's theme is: dark on Battery use's Saver whatever was picked (BatteryUse.darkTheme).
+     val batteryMode = LocalBatteryMode.current
 diff --git a/app/src/main/java/com/dd3boh/outertune/ui/screens/HomeScreen.kt b/app/src/main/java/com/dd3boh/outertune/ui/screens/HomeScreen.kt
-index 8144136..f732ed6 100644
+index 8144136..23025c0 100644
 --- a/app/src/main/java/com/dd3boh/outertune/ui/screens/HomeScreen.kt
 +++ b/app/src/main/java/com/dd3boh/outertune/ui/screens/HomeScreen.kt
 @@ -29,6 +29,7 @@ import com.dd3boh.outertune.utils.seenSlots
@@ -19,7 +74,92 @@ index 8144136..f732ed6 100644
          // Each row's snap made again whenever a column's share of the width changes: kept from Home's first
          // drawing, a Home first drawn on its side (two columns, 0.475) went on snapping upright as if the
          // columns were half as wide, and a fling stopped a quarter column in, the first column cut at the
-@@ -1035,14 +1038,13 @@ fun HomeScreen(
+@@ -774,75 +777,6 @@ fun HomeScreen(
+             contentPadding = LocalPlayerAwareWindowInsets.current.asPaddingValues(),
+             modifier = if (Unreleased.KEPT_QUICK_PICKS) Modifier.fingerOn { fingerOnHome = it } else Modifier,
+         ) {
+-            item(key = "tiles", contentType = "tiles") {
+-                Row(
+-                    modifier = Modifier
+-                        .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
+-                        .padding(horizontal = 12.dp, vertical = 6.dp)
+-                        .fillMaxWidth()
+-                        .animateItem()
+-                ) {
+-                    // Upright each tile has an equal share of the row, its title under its icon.
+-                    // On its side a share of the row is 200dp, and the row a quarter of the
+-                    // height: there they are pills at the start, title beside icon.
+-                    val tile = if (tilesBeside) Modifier else Modifier.weight(1f)
+-                    // One size for the titles: the smallest that any of them needs.
+-                    val titleSize = remember { SameTextSize() }
+-                    NavigationTile(
+-                        title = stringResource(R.string.history),
+-                        icon = Icons.Rounded.History,
+-                        onClick = { navController.navigate("history") },
+-                        modifier = tile.tourTarget(Tour.HISTORY),
+-                        beside = tilesBeside,
+-                        titleSize = titleSize,
+-                    )
+-
+-                    NavigationTile(
+-                        title = stringResource(R.string.stats),
+-                        icon = Icons.AutoMirrored.Rounded.TrendingUp,
+-                        onClick = { navController.navigate("stats") },
+-                        modifier = tile,
+-                        beside = tilesBeside,
+-                        titleSize = titleSize,
+-                    )
+-
+-                    if (localLibEnable) {
+-                        NavigationTile(
+-                            title = stringResource(R.string.scanner_local_title),
+-                            icon = Icons.Rounded.SdCard,
+-                            onClick = {
+-                                navController.navigate("settings/local")
+-                            },
+-                            modifier = tile,
+-                            beside = tilesBeside,
+-                            titleSize = titleSize,
+-                        )
+-                    }
+-
+-                    NavigationTile(
+-                        title = stringResource(R.string.account),
+-                        icon = Icons.Rounded.Person,
+-                        onClick = {
+-                            navController.navigate("account")
+-                        },
+-                        modifier = tile,
+-                        beside = tilesBeside,
+-                        titleSize = titleSize,
+-                    )
+-
+-                    if (togetherAvailable) {
+-                        NavigationTile(
+-                            title = stringResource(R.string.together_title),
+-                            icon = Icons.Rounded.Group,
+-                            onClick = { showTogether = true },
+-                            modifier = tile.tourTarget(Tour.HOME_TOGETHER),
+-                            beside = tilesBeside,
+-                            titleSize = titleSize,
+-                        )
+-                    }
+-                }
+-            }
+-
+             item(key = "chips", contentType = "chips") {
+                 // With a kept row the last feed's chips stand in until this one's, so Quick picks below does not drop.
+                 ChipsRow(
+@@ -1015,7 +949,7 @@ fun HomeScreen(
+                         label = when (quickPicksLabelKind(quickPicksSource, if (Unreleased.KEPT_QUICK_PICKS) fill?.engineFallback ?: engineFallback else engineFallback, ytPicksShown = ytPicks != null, localPicksNonEmpty = localPicks.isNotEmpty(), leaning = leanState?.heading != null)) {
+                             QuickPicksLabelKind.TRY_BOTH -> stringResource(R.string.quick_picks_try_both_label)
+                             QuickPicksLabelKind.LIBRARY -> stringResource(R.string.quick_picks_showing_library)
+-                            QuickPicksLabelKind.YOUTUBE -> stringResource(R.string.quick_picks_showing_youtube)
++                            QuickPicksLabelKind.YOUTUBE -> null
+                             QuickPicksLabelKind.LEAN -> leanState?.let { leanHeadingText(it) }
+                             QuickPicksLabelKind.NONE -> null
+                         },
+@@ -1035,14 +969,13 @@ fun HomeScreen(
                      item(key = "quick_picks_grid", contentType = HOME_SONG_GRID) {
                          LazyHorizontalGrid(
                              state = quickPicksLazyGridState,
@@ -39,7 +179,7 @@ index 8144136..f732ed6 100644
                                  .animateItem()
                          ) {
                              // Same grid either way. Only which list fills it differs.
-@@ -1063,25 +1065,12 @@ fun HomeScreen(
+@@ -1063,25 +996,12 @@ fun HomeScreen(
                                              )
                                          }
                                      }
@@ -69,7 +209,7 @@ index 8144136..f732ed6 100644
                                              .combinedClickable(
                                                  onClick = {
                                                      if (song.id == mediaMetadata?.id) {
-@@ -1111,21 +1100,13 @@ fun HomeScreen(
+@@ -1111,21 +1031,13 @@ fun HomeScreen(
                                      items = localPicks,
                                      key = { _, it -> it.id }
                                  ) { slot, originalSong ->
@@ -97,7 +237,7 @@ index 8144136..f732ed6 100644
                                              val tappedAt = System.currentTimeMillis()
                                              viewModel.quickPickTapped(slot, tappedAt)
                                              playerConnection.playQueue(
-@@ -1137,8 +1118,7 @@ fun HomeScreen(
+@@ -1137,8 +1049,7 @@ fun HomeScreen(
                                                  // The row built under Discover: its queue too holds only songs never heard.
                                                  discoverRow = viewModel.quickPickKeepsToNeverHeard(shownSource),
                                              )
@@ -107,7 +247,7 @@ index 8144136..f732ed6 100644
                                      )
                                  }
                              }
-@@ -1391,6 +1371,11 @@ fun HomeScreen(
+@@ -1391,6 +1302,11 @@ fun HomeScreen(
  
              homePage?.sections?.forEachIndexed { index, it ->
                  item(key = "home_title:$index", contentType = HOME_TITLE) {
@@ -119,7 +259,7 @@ index 8144136..f732ed6 100644
                      NavigationTitle(
                          title = it.title,
                          label = it.label,
-@@ -1417,11 +1402,65 @@ fun HomeScreen(
+@@ -1417,11 +1333,65 @@ fun HomeScreen(
                                      navController.navigate("browse/$browseId")
                              }
                          },
@@ -186,7 +326,7 @@ index 8144136..f732ed6 100644
                      LazyRow(
                          contentPadding = WindowInsets.systemBars
                              .only(WindowInsetsSides.Horizontal)
-@@ -1430,9 +1469,33 @@ fun HomeScreen(
+@@ -1430,9 +1400,33 @@ fun HomeScreen(
                      ) {
                          // By place as well as by id: a shelf may hold the same item twice.
                          itemsIndexed(it.items, key = { i, item -> "$i:${item.id}" }, contentType = { _, item -> ytKind(item) }) { _, item ->
@@ -221,7 +361,72 @@ index 8144136..f732ed6 100644
                  }
              }
  
-@@ -1787,3 +1850,45 @@ private fun ytKind(item: YTItem): String = when (item) {
+@@ -1513,64 +1507,6 @@ fun HomeScreen(
+             state = lazylistState,
+         )
+ 
+-        HideOnScrollFAB(
+-            visible = allLocalItems.isNotEmpty() || allYtItems.isNotEmpty(),
+-            lazyListState = lazylistState,
+-            icon = Icons.Rounded.Casino,
+-            contentDescription = stringResource(R.string.home_play_at_random),
+-            onClick = {
+-                val local = when {
+-                    allLocalItems.isNotEmpty() && allYtItems.isNotEmpty() -> Random.nextFloat() < 0.5
+-                    allLocalItems.isNotEmpty() -> true
+-                    else -> false
+-                }
+-                if (local) {
+-                    when (val luckyItem = allLocalItems.random()) {
+-                        is Song -> playerConnection.playQueue(
+-                            YouTubeQueue.radio(luckyItem.toMediaMetadata()),
+-                            isRadio = true
+-                        )
+-
+-                        is Album -> {
+-                            scope.launch(Dispatchers.IO) {
+-                                val songs = database.albumSongs(luckyItem.id).first()
+-                                playerConnection.playQueue(
+-                                    ListQueue(
+-                                        title = luckyItem.title,
+-                                        items = songs.map(Song::toMediaMetadata)
+-                                    ),
+-                                    origin = PlayOrigin.HOME_ROW,
+-                                )
+-                            }
+-                        }
+-                        // not possible, already filtered out
+-                        is Artist -> {}
+-                        is Playlist -> {}
+-                    }
+-                } else {
+-                    when (val luckyItem = allYtItems.random()) {
+-                        is SongItem -> playerConnection.playQueue(
+-                            YouTubeQueue.radio(luckyItem.toMediaMetadata()),
+-                            isRadio = true
+-                        )
+-
+-                        is AlbumItem -> playerConnection.playQueue(
+-                            YouTubeAlbumRadio(luckyItem.playlistId),
+-                            isRadio = true
+-                        )
+-
+-                        is ArtistItem -> luckyItem.radioEndpoint?.let {
+-                            playerConnection.playQueue(YouTubeQueue(it), isRadio = true)
+-                        }
+-
+-                        is PlaylistItem -> luckyItem.playEndpoint?.let {
+-                            playerConnection.playQueue(YouTubeQueue(it), isRadio = true)
+-                        }
+-                    }
+-                }
+-            }
+-        )
+-
+         // Below the search bar, not behind it.
+     }
+     }
+@@ -1787,3 +1723,45 @@ private fun ytKind(item: YTItem): String = when (item) {
      is ArtistItem -> "artist"
      is PlaylistItem -> "playlist"
  }
@@ -267,3 +472,33 @@ index 8144136..f732ed6 100644
 +        )
 +    }
 +}
+diff --git a/app/src/main/java/com/dd3boh/outertune/ui/screens/PlayerScreen.kt b/app/src/main/java/com/dd3boh/outertune/ui/screens/PlayerScreen.kt
+index a4b724a..b93b8d3 100644
+--- a/app/src/main/java/com/dd3boh/outertune/ui/screens/PlayerScreen.kt
++++ b/app/src/main/java/com/dd3boh/outertune/ui/screens/PlayerScreen.kt
+@@ -37,7 +37,7 @@ fun PlayerScreen(
+         defaultValue = DEFAULT_PLAYER_BACKGROUND
+     )
+ 
+-    val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
++    val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.ON)
+     val isSystemInDarkTheme = isSystemInDarkTheme()
+     // As the app's theme is: dark on Battery use's Saver whatever was picked (BatteryUse.darkTheme).
+     val batteryMode = LocalBatteryMode.current
+diff --git a/app/src/main/java/com/dd3boh/outertune/ui/screens/settings/fragments/ThemeFrag.kt b/app/src/main/java/com/dd3boh/outertune/ui/screens/settings/fragments/ThemeFrag.kt
+index 6362590..83cee62 100644
+--- a/app/src/main/java/com/dd3boh/outertune/ui/screens/settings/fragments/ThemeFrag.kt
++++ b/app/src/main/java/com/dd3boh/outertune/ui/screens/settings/fragments/ThemeFrag.kt
+@@ -98,11 +98,11 @@ import kotlin.math.roundToInt
+ 
+ @Composable
+ fun ColumnScope.ThemeAppFrag() {
+-    val (darkMode, onDarkModeChange) = rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
++    val (darkMode, onDarkModeChange) = rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.ON)
+     val (dynamicTheme, onDynamicThemeChange) = rememberPreference(DynamicThemeKey, defaultValue = true)
+     val (highContrastCompat, onHccChange) = rememberPreference(HighContrastKey, defaultValue = false)
+ 
+-    val (pureBlack, onPureBlackChange) = rememberPreference(PureBlackKey, defaultValue = false)
++    val (pureBlack, onPureBlackChange) = rememberPreference(PureBlackKey, defaultValue = true)
+     val (animations, onAnimationsChange) = rememberPreference(AnimationsKey, defaultValue = Animations.SWITCH_DEFAULT)
+     val (backAnimations, onBackAnimationsChange) = rememberPreference(BackAnimationsKey, defaultValue = true)
