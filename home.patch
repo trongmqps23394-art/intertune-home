@@ -1,0 +1,269 @@
+diff --git a/app/src/main/java/com/dd3boh/outertune/ui/screens/HomeScreen.kt b/app/src/main/java/com/dd3boh/outertune/ui/screens/HomeScreen.kt
+index 8144136..f732ed6 100644
+--- a/app/src/main/java/com/dd3boh/outertune/ui/screens/HomeScreen.kt
++++ b/app/src/main/java/com/dd3boh/outertune/ui/screens/HomeScreen.kt
+@@ -29,6 +29,7 @@ import com.dd3boh.outertune.utils.seenSlots
+ import com.dd3boh.outertune.utils.CardBox
+ import android.annotation.SuppressLint
+ import androidx.compose.foundation.ExperimentalFoundationApi
++import androidx.compose.foundation.background
+ import androidx.compose.foundation.combinedClickable
+ import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+ import androidx.compose.foundation.layout.Box
+@@ -729,6 +730,8 @@ fun HomeScreen(
+         // two side by side, which is what the 0.475 branch is for.
+         val horizontalLazyGridItemWidthFactor = if (maxWidth * 0.475f >= 320.dp) 0.475f else 0.94f
+         val horizontalLazyGridItemWidth = maxWidth * horizontalLazyGridItemWidthFactor
++        // Three square Quick picks cards across (capped so a tablet or landscape stays usable).
++        val pickSize = minOf((maxWidth - 48.dp) / 3, 160.dp)
+         // Each row's snap made again whenever a column's share of the width changes: kept from Home's first
+         // drawing, a Home first drawn on its side (two columns, 0.475) went on snapping upright as if the
+         // columns were half as wide, and a fling stopped a quarter column in, the first column cut at the
+@@ -1035,14 +1038,13 @@ fun HomeScreen(
+                     item(key = "quick_picks_grid", contentType = HOME_SONG_GRID) {
+                         LazyHorizontalGrid(
+                             state = quickPicksLazyGridState,
+-                            rows = GridCells.Fixed(4),
+-                            flingBehavior = rememberSnapFlingBehavior(quickPicksSnapLayoutInfoProvider),
+-                            contentPadding = WindowInsets.systemBars
+-                                .only(WindowInsetsSides.Horizontal)
+-                                .asPaddingValues(),
++                            rows = GridCells.Fixed(3),
++                            contentPadding = PaddingValues(horizontal = 16.dp),
++                            horizontalArrangement = Arrangement.spacedBy(8.dp),
++                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                             modifier = Modifier
+                                 .fillMaxWidth()
+-                                .height(ListItemHeight * 4)
++                                .height(pickSize * 3 + 16.dp)
+                                 .animateItem()
+                         ) {
+                             // Same grid either way. Only which list fills it differs.
+@@ -1063,25 +1065,12 @@ fun HomeScreen(
+                                             )
+                                         }
+                                     }
+-                                    YouTubeListItem(
+-                                        item = song,
++                                    QuickPickCard(
++                                        title = song.title,
++                                        thumbnailUrl = song.thumbnail,
+                                         isActive = song.id == mediaMetadata?.id,
+-                                        isPlaying = isPlaying,
+-                                        trailingContent = {
+-                                            IconButton(
+-                                                onClick = {
+-                                                    openMenu()
+-                                                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+-                                                }
+-                                            ) {
+-                                                Icon(
+-                                                    Icons.Rounded.MoreVert,
+-                                                    contentDescription = stringResource(R.string.options)
+-                                                )
+-                                            }
+-                                        },
+                                         modifier = Modifier
+-                                            .width(horizontalLazyGridItemWidth)
++                                            .width(pickSize)
+                                             .combinedClickable(
+                                                 onClick = {
+                                                     if (song.id == mediaMetadata?.id) {
+@@ -1111,21 +1100,13 @@ fun HomeScreen(
+                                     items = localPicks,
+                                     key = { _, it -> it.id }
+                                 ) { slot, originalSong ->
+-                                    SongListItem(
+-                                        song = originalSong,
+-                                        navController = navController,
+-
++                                    QuickPickCard(
++                                        title = originalSong.song.title,
++                                        thumbnailUrl = originalSong.song.thumbnailUrl,
+                                         isActive = originalSong.id == mediaMetadata?.id,
+-                                        isPlaying = isPlaying,
+-                                        inSelectMode = null,
+-                                        isSelected = false,
+-                                        onSelectedChange = {},
+-                                        swipeEnabled = false,
+-
+-                                        thumbnailSize = listThumbnailSize,
+-                                        caption = if (showReasons && (shownSource == 2 || shownSource == 3)) engineReasons[originalSong.id]?.firstOrNull()?.let { reasonText(it) } else null,
+-                                        onExclude = if (Unreleased.ENGINE) ({ kind, reason -> viewModel.excludeSong(originalSong, kind, reason) }) else null,
+-                                        onPlay = {
++                                        modifier = Modifier
++                                            .width(pickSize)
++                                            .combinedClickable(onClick = {
+                                             val tappedAt = System.currentTimeMillis()
+                                             viewModel.quickPickTapped(slot, tappedAt)
+                                             playerConnection.playQueue(
+@@ -1137,8 +1118,7 @@ fun HomeScreen(
+                                                 // The row built under Discover: its queue too holds only songs never heard.
+                                                 discoverRow = viewModel.quickPickKeepsToNeverHeard(shownSource),
+                                             )
+-                                        },
+-                                        modifier = Modifier.width(horizontalLazyGridItemWidth)
++                                        })
+                                     )
+                                 }
+                             }
+@@ -1391,6 +1371,11 @@ fun HomeScreen(
+ 
+             homePage?.sections?.forEachIndexed { index, it ->
+                 item(key = "home_title:$index", contentType = HOME_TITLE) {
++                    val listSongs = if (it.itemsPerColumn != null) it.items.filterIsInstance<SongItem>() else emptyList()
++                    Row(
++                        verticalAlignment = Alignment.CenterVertically,
++                        modifier = Modifier.fillMaxWidth().animateItem()
++                    ) {
+                     NavigationTitle(
+                         title = it.title,
+                         label = it.label,
+@@ -1417,11 +1402,65 @@ fun HomeScreen(
+                                     navController.navigate("browse/$browseId")
+                             }
+                         },
+-                        modifier = Modifier.animateItem()
++                        modifier = Modifier.weight(1f)
+                     )
++                    if (listSongs.isNotEmpty()) {
++                        TextButton(
++                            onClick = {
++                                playerConnection.playQueue(
++                                    ListQueue(title = it.title, items = listSongs.map { song -> song.toMediaMetadata() })
++                                )
++                            },
++                            modifier = Modifier.padding(end = 8.dp)
++                        ) {
++                            Text("Phát tất cả")
++                        }
++                    }
++                    }
+                 }
+ 
+                 item(key = "home_row:$index", contentType = HOME_ROW) {
++                    val songs = it.items.filterIsInstance<SongItem>()
++                    if (it.itemsPerColumn != null && songs.size == it.items.size) {
++                        val rows = minOf(4, songs.size)
++                        LazyHorizontalGrid(
++                            state = rememberLazyGridState(),
++                            rows = GridCells.Fixed(rows),
++                            modifier = Modifier
++                                .fillMaxWidth()
++                                .height(ListItemHeight * rows)
++                                .animateItem()
++                        ) {
++                            itemsIndexed(songs, key = { i, song -> "$i:${song.id}" }) { _, song ->
++                                val openMenu = {
++                                    menuState.show {
++                                        YouTubeSongMenu(song = song, navController = navController, onDismiss = menuState::dismiss)
++                                    }
++                                }
++                                YouTubeListItem(
++                                    item = song,
++                                    isActive = song.id == mediaMetadata?.id,
++                                    isPlaying = isPlaying,
++                                    trailingContent = {
++                                        IconButton(onClick = { openMenu() }) {
++                                            Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.options))
++                                        }
++                                    },
++                                    modifier = Modifier
++                                        .width(horizontalLazyGridItemWidth)
++                                        .combinedClickable(
++                                            onClick = {
++                                                playerConnection.playQueue(
++                                                    YouTubeQueue.radio(song.toMediaMetadata()),
++                                                    isRadio = true,
++                                                )
++                                            },
++                                            onLongClick = { openMenu() }
++                                        )
++                                )
++                            }
++                        }
++                    } else {
+                     LazyRow(
+                         contentPadding = WindowInsets.systemBars
+                             .only(WindowInsetsSides.Horizontal)
+@@ -1430,9 +1469,33 @@ fun HomeScreen(
+                     ) {
+                         // By place as well as by id: a shelf may hold the same item twice.
+                         itemsIndexed(it.items, key = { i, item -> "$i:${item.id}" }, contentType = { _, item -> ytKind(item) }) { _, item ->
+-                            ytGridItem(item)
++                            if (item is SongItem && item.isVideoSong) {
++                                YouTubeGridItem(
++                                    item = item,
++                                    isActive = item.id == mediaMetadata?.id,
++                                    isPlaying = isPlaying,
++                                    coroutineScope = scope,
++                                    thumbnailRatio = 16f / 9f,
++                                    modifier = Modifier.combinedClickable(
++                                        onClick = {
++                                            playerConnection.playQueue(
++                                                YouTubeQueue(item.endpoint ?: WatchEndpoint(videoId = item.id), item.toMediaMetadata()),
++                                                isRadio = true,
++                                            )
++                                        },
++                                        onLongClick = {
++                                            menuState.show {
++                                                YouTubeSongMenu(song = item, navController = navController, onDismiss = menuState::dismiss)
++                                            }
++                                        }
++                                    )
++                                )
++                            } else {
++                                ytGridItem(item)
++                            }
+                         }
+                     }
++                    }
+                 }
+             }
+ 
+@@ -1787,3 +1850,45 @@ private fun ytKind(item: YTItem): String = when (item) {
+     is ArtistItem -> "artist"
+     is PlaylistItem -> "playlist"
+ }
++
++/** Square Quick picks card with the title over the bottom of the artwork. */
++@Composable
++private fun QuickPickCard(
++    title: String,
++    thumbnailUrl: String?,
++    isActive: Boolean,
++    modifier: Modifier = Modifier,
++) {
++    Box(
++        modifier = modifier
++            .clip(RoundedCornerShape(8.dp))
++    ) {
++        AsyncImage(
++            model = thumbnailUrl?.replace(Regex("=w\\d+-h\\d+"), "=w360-h360"),
++            contentDescription = null,
++            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
++            modifier = Modifier.fillMaxSize()
++        )
++        Text(
++            text = title,
++            color = androidx.compose.ui.graphics.Color.White,
++            style = MaterialTheme.typography.labelLarge,
++            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
++            maxLines = 1,
++            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
++            textDecoration = if (isActive) androidx.compose.ui.text.style.TextDecoration.Underline else null,
++            modifier = Modifier
++                .align(Alignment.BottomStart)
++                .fillMaxWidth()
++                .background(
++                    androidx.compose.ui.graphics.Brush.verticalGradient(
++                        listOf(
++                            androidx.compose.ui.graphics.Color.Transparent,
++                            androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.85f)
++                        )
++                    )
++                )
++                .padding(start = 6.dp, end = 6.dp, top = 16.dp, bottom = 6.dp)
++        )
++    }
++}
