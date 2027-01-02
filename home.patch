@@ -99,7 +99,7 @@ index c42dd17..e01f5d0 100644
      val isSystemInDarkTheme = isSystemInDarkTheme()
      // As the app's theme is: dark on Battery use's Saver whatever was picked (BatteryUse.darkTheme).
 diff --git a/app/src/main/java/com/dd3boh/outertune/ui/screens/HomeScreen.kt b/app/src/main/java/com/dd3boh/outertune/ui/screens/HomeScreen.kt
-index 8144136..594ee54 100644
+index 8144136..9631301 100644
 --- a/app/src/main/java/com/dd3boh/outertune/ui/screens/HomeScreen.kt
 +++ b/app/src/main/java/com/dd3boh/outertune/ui/screens/HomeScreen.kt
 @@ -30,4 +30,5 @@ import com.dd3boh.outertune.utils.CardBox
@@ -283,7 +283,229 @@ index 8144136..594ee54 100644
 +                                        })
                                      )
                                  }
-@@ -1392,4 +1303,9 @@ fun HomeScreen(
+@@ -1170,226 +1081,11 @@ fun HomeScreen(
+             }
+ 
+-            discover?.takeIf { it.isNotEmpty() }?.let { discover ->
+-                item(key = "discover_title", contentType = HOME_TITLE) {
+-                    NavigationTitle(
+-                        title = stringResource(R.string.discover_something_new),
+-                        modifier = Modifier.animateItem()
+-                    )
+-                }
+-
+-                item(key = "discover_grid", contentType = HOME_SONG_GRID) {
+-                    val rows = min(4, discover.size)
+-                    LazyHorizontalGrid(
+-                        state = discoverLazyGridState,
+-                        rows = GridCells.Fixed(rows),
+-                        flingBehavior = rememberSnapFlingBehavior(discoverSnapLayoutInfoProvider),
+-                        contentPadding = WindowInsets.systemBars
+-                            .only(WindowInsetsSides.Horizontal)
+-                            .asPaddingValues(),
+-                        modifier = Modifier
+-                            .fillMaxWidth()
+-                            .height(ListItemHeight * rows)
+-                            .animateItem()
+-                    ) {
+-                        itemsIndexed(
+-                            items = discover,
+-                            key = { _, song -> song.id }
+-                        ) { slot, originalSong ->
+-                            SongListItem(
+-                                song = originalSong,
+-                                navController = navController,
+-
+-                                isActive = originalSong.id == mediaMetadata?.id,
+-                                isPlaying = isPlaying,
+-                                inSelectMode = null,
+-                                isSelected = false,
+-                                onSelectedChange = {},
+-                                swipeEnabled = false,
+-
+-                                thumbnailSize = listThumbnailSize,
+-                                caption = if (showReasons) discoverReasons[originalSong.id]?.let { reasonText(it) } else null,
+-                                onExclude = if (Unreleased.ENGINE) ({ kind, reason -> viewModel.excludeSong(originalSong, kind, reason) }) else null,
+-                                // A radio from the song, as Quick picks starts one.
+-                                onPlay = {
+-                                    val tappedAt = System.currentTimeMillis()
+-                                    viewModel.discoverTapped(slot, tappedAt)
+-                                    playerConnection.playQueue(
+-                                        YouTubeQueue.radio(originalSong.toMediaMetadata()),
+-                                        isRadio = true,
+-                                        origin = PlayOrigin.DISCOVER,
+-                                        originSlot = slot,
+-                                        tappedAt = tappedAt,
+-                                    )
+-                                },
+-                                modifier = Modifier.width(horizontalLazyGridItemWidth)
+-                            )
+-                        }
+-                    }
+-                }
+-            }
+-
+-            forgottenFavorites?.takeIf { it.isNotEmpty() }?.let { forgottenFavorites ->
+-                item(key = "forgotten_title", contentType = HOME_TITLE) {
+-                    NavigationTitle(
+-                        title = stringResource(R.string.forgotten_favorites),
+-                        modifier = Modifier.animateItem()
+-                    )
+-                }
+-
+-                item(key = "forgotten_grid", contentType = HOME_SONG_GRID) {
+-                    val queueTitle = stringResource(R.string.forgotten_favorites)
+-                    // take min in case list size is less than 4
+-                    val rows = min(4, forgottenFavorites.size)
+-                    LazyHorizontalGrid(
+-                        state = forgottenFavoritesLazyGridState,
+-                        rows = GridCells.Fixed(rows),
+-                        flingBehavior = rememberSnapFlingBehavior(forgottenFavoritesSnapLayoutInfoProvider),
+-                        contentPadding = WindowInsets.systemBars
+-                            .only(WindowInsetsSides.Horizontal)
+-                            .asPaddingValues(),
+-                        modifier = Modifier
+-                            .fillMaxWidth()
+-                            .height(ListItemHeight * rows)
+-                            .animateItem()
+-                    ) {
+-                        itemsIndexed(
+-                            items = forgottenFavorites,
+-                            key = { _, song -> song.id }
+-                        ) { index, originalSong ->
+-                            SongListItem(
+-                                song = originalSong,
+-                                navController = navController,
+-
+-                                isActive = originalSong.id == mediaMetadata?.id,
+-                                isPlaying = isPlaying,
+-                                inSelectMode = null,
+-                                isSelected = false,
+-                                onSelectedChange = {},
+-                                swipeEnabled = false,
+-
+-                                thumbnailSize = listThumbnailSize,
+-                                onPlay = {
+-                                    playerConnection.playQueue(
+-                                        ListQueue(
+-                                            title = queueTitle,
+-                                            items = forgottenFavorites.map { it.toMediaMetadata() },
+-                                            startIndex = index,
+-                                            songPicked = true,
+-                                        ),
+-                                        origin = PlayOrigin.HOME_ROW,
+-                                    )
+-                                },
+-                                modifier = Modifier.width(horizontalLazyGridItemWidth)
+-                            )
+-                        }
+-                    }
+-                }
+-            }
+-
+-            keepListening?.takeIf { it.isNotEmpty() }?.let { keepListening ->
+-                item(key = "keep_title", contentType = HOME_TITLE) {
+-                    NavigationTitle(
+-                        title = stringResource(R.string.keep_listening),
+-                        modifier = Modifier.animateItem()
+-                    )
+-                }
+-
+-                item(key = "keep_grid", contentType = "keep_grid") {
+-                    val rows = if (keepListening.size > 6) 2 else 1
+-                    LazyHorizontalGrid(
+-                        state = rememberLazyGridState(),
+-                        rows = GridCells.Fixed(rows),
+-                        modifier = Modifier
+-                            .fillMaxWidth()
+-                            .height((GridThumbnailHeight + 24.dp + with(LocalDensity.current) {
+-                                MaterialTheme.typography.bodyLarge.lineHeight.toDp() * 2 +
+-                                        MaterialTheme.typography.bodyMedium.lineHeight.toDp() * 2
+-                            }) * rows)
+-                            .animateItem()
+-                    ) {
+-                        items(keepListening, key = { localKey(it) }, contentType = { localKind(it) }) {
+-                            localGridItem(it, stringResource(R.string.keep_listening))
+-                        }
+-                    }
+-                }
+-            }
+-
+-            accountPlaylists?.takeIf { it.isNotEmpty() }?.let { accountPlaylists ->
+-                item(key = "account_title", contentType = HOME_TITLE) {
+-                    NavigationTitle(
+-                        title = stringResource(R.string.your_youtube_playlists),
+-                        onClick = {
+-                            navController.navigate("account")
+-                        },
+-                        modifier = Modifier.animateItem()
+-                    )
+-                }
+-
+-                item(key = "account_row", contentType = HOME_ROW) {
+-                    LazyRow(
+-                        contentPadding = WindowInsets.systemBars
+-                            .only(WindowInsetsSides.Horizontal)
+-                            .asPaddingValues(),
+-                        modifier = Modifier.animateItem()
+-                    ) {
+-                        items(
+-                            items = accountPlaylists,
+-                            key = { it.id },
+-                        ) { item ->
+-                            ytGridItem(item)
+-                        }
+-                    }
+-                }
+-            }
+-
+-            similarRecommendations?.forEachIndexed { index, it ->
+-                item(key = "similar_title:$index", contentType = HOME_TITLE) {
+-                    NavigationTitle(
+-                        label = stringResource(R.string.similar_to),
+-                        title = it.title.title,
+-                        thumbnail = it.title.thumbnailUrl?.let { thumbnailUrl ->
+-                            {
+-                                val shape =
+-                                    if (it.title is Artist) CircleShape else RoundedCornerShape(
+-                                        ThumbnailCornerRadius
+-                                    )
+-                                AsyncImage(
+-                                    model = thumbnailUrl,
+-                                    contentDescription = null,
+-                                    modifier = Modifier
+-                                        .size(ListThumbnailSize)
+-                                        .clip(shape)
+-                                )
+-                            }
+-                        },
+-                        onClick = {
+-                            when (it.title) {
+-                                is Song -> navController.navigate("album/${it.title.album!!.id}")
+-                                is Album -> navController.navigate("album/${it.title.id}")
+-                                is Artist -> navController.navigate("artist/${it.title.id}")
+-                                is Playlist -> {}
+-                            }
+-                        },
+-                        modifier = Modifier.animateItem()
+-                    )
+-                }
+-
+-                item(key = "similar_row:$index", contentType = HOME_ROW) {
+-                    LazyRow(
+-                        contentPadding = WindowInsets.systemBars
+-                            .only(WindowInsetsSides.Horizontal)
+-                            .asPaddingValues(),
+-                        modifier = Modifier.animateItem()
+-                    ) {
+-                        // By place as well as by id: a shelf may hold the same item twice.
+-                        itemsIndexed(it.items, key = { i, item -> "$i:${item.id}" }, contentType = { _, item -> ytKind(item) }) { _, item ->
+-                            ytGridItem(item)
+-                        }
+-                    }
+-                }
+-            }
+-
              homePage?.sections?.forEachIndexed { index, it ->
                  item(key = "home_title:$index", contentType = HOME_TITLE) {
 +                    val listSongs = if (it.itemsPerColumn != null) it.items.filterIsInstance<SongItem>() else emptyList()
@@ -293,7 +515,7 @@ index 8144136..594ee54 100644
 +                    ) {
                      NavigationTitle(
                          title = it.title,
-@@ -1418,9 +1334,63 @@ fun HomeScreen(
+@@ -1418,9 +1114,63 @@ fun HomeScreen(
                              }
                          },
 -                        modifier = Modifier.animateItem()
@@ -358,7 +580,7 @@ index 8144136..594ee54 100644
 +                    } else {
                      LazyRow(
                          contentPadding = WindowInsets.systemBars
-@@ -1431,7 +1401,31 @@ fun HomeScreen(
+@@ -1431,7 +1181,31 @@ fun HomeScreen(
                          // By place as well as by id: a shelf may hold the same item twice.
                          itemsIndexed(it.items, key = { i, item -> "$i:${item.id}" }, contentType = { _, item -> ytKind(item) }) { _, item ->
 -                            ytGridItem(item)
@@ -391,7 +613,7 @@ index 8144136..594ee54 100644
 +                    }
                  }
              }
-@@ -1514,62 +1508,4 @@ fun HomeScreen(
+@@ -1514,62 +1288,4 @@ fun HomeScreen(
          )
  
 -        HideOnScrollFAB(
@@ -454,7 +676,7 @@ index 8144136..594ee54 100644
 -
          // Below the search bar, not behind it.
      }
-@@ -1788,2 +1724,44 @@ private fun ytKind(item: YTItem): String = when (item) {
+@@ -1788,2 +1504,44 @@ private fun ytKind(item: YTItem): String = when (item) {
      is PlaylistItem -> "playlist"
  }
 +
