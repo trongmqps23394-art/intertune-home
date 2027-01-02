@@ -809,6 +809,28 @@ index b082078..453fa44 100644
 +    val localLibEnable by rememberPreference(LocalLibraryEnableKey, defaultValue = false)
      val (sortType, onSortTypeChange) = rememberEnumPreference(SongSortTypeKey, SongSortType.CREATE_DATE)
      val (sortDescending, onSortDescendingChange) = rememberPreference(SongSortDescendingKey, true)
+diff --git a/app/src/main/java/com/dd3boh/outertune/ui/screens/search/SearchScreen.kt b/app/src/main/java/com/dd3boh/outertune/ui/screens/search/SearchScreen.kt
+index 2d03e0c..4341f1a 100644
+--- a/app/src/main/java/com/dd3boh/outertune/ui/screens/search/SearchScreen.kt
++++ b/app/src/main/java/com/dd3boh/outertune/ui/screens/search/SearchScreen.kt
+@@ -136,4 +136,5 @@ fun SearchBarContainer(
+     val menuState = LocalMenuState.current
+     val focusManager = LocalFocusManager.current
++    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+     val playerConnection = LocalPlayerConnection.current
+ 
+@@ -165,4 +166,5 @@ fun SearchBarContainer(
+         onActiveChange(newActive)
+         if (!newActive) {
++            keyboard?.hide()
+             focusManager.clearFocus()
+             if (navigationItems.fastAny { it.route == navBackStackEntry?.destination?.route }) {
+@@ -202,4 +204,5 @@ fun SearchBarContainer(
+             // A link opens what it links to in either search: in the library's, it searched the library for the address.
+             if (searchSource == SearchSource.LOCAL && YouTubeLink.parse(it) == null) {
++                keyboard?.hide()
+                 focusManager.clearFocus(true)
+             } else {
 diff --git a/app/src/main/java/com/dd3boh/outertune/ui/screens/settings/AccountSyncSettings.kt b/app/src/main/java/com/dd3boh/outertune/ui/screens/settings/AccountSyncSettings.kt
 index d76204f..078d4f0 100644
 --- a/app/src/main/java/com/dd3boh/outertune/ui/screens/settings/AccountSyncSettings.kt
